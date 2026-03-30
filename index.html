@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>夢幻讀書任務小工具</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding: 30px;
+      background: linear-gradient(135deg, #fdf2f8, #e0e7ff, #dbeafe);
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+    .card {
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+    }
+    h1, h2 { margin-top: 0; }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 14px;
+      border: none;
+      font-size: 16px;
+    }
+    input {
+      background: #f8fafc;
+      border: 1px solid #dbeafe;
+    }
+    button {
+      background: linear-gradient(90deg, #8b5cf6, #ec4899);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    button:hover { transform: scale(1.02); }
+    .task {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      margin-top: 14px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+      transition: transform 0.2s;
+    }
+    .task:hover { transform: translateY(-2px); }
+    .done {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-small {
+      width: auto;
+      flex: 1;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>✨ 我的夢幻讀書小助手 ✨</h1>
+      <p>幫你把作業和讀書任務排得漂漂亮亮 💖</p>
+      <input id="taskName" placeholder="例如：數學作業" />
+      <input id="deadline" type="date" />
+      <input id="priority" type="number" min="1" max="5" placeholder="重要程度 1~5" />
+      <button onclick="addTask()">➕ 新增任務</button>
+    </div>
+
+    <div class="card">
+      <h2>📚 任務清單</h2>
+      <div id="taskList"></div>
+    </div>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+    renderTasks();
+
+    function saveTasks() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function addTask() {
+      const name = document.getElementById('taskName').value;
+      const deadline = document.getElementById('deadline').value;
+      const priority = parseInt(document.getElementById('priority').value);
+
+      if (!name || !deadline || !priority) {
+        alert('請完整填寫資料');
+        return;
+      }
+
+      const daysLeft = Math.ceil((new Date(deadline) - new Date()) / (1000 * 60 * 60 * 24));
+      const score = priority * 10 - daysLeft;
+
+      tasks.push({ name, deadline, priority, score, done: false });
+      tasks.sort((a, b) => b.score - a.score);
+      saveTasks();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = '';
+
+      tasks.forEach((task, index) => {
+        taskList.innerHTML += `
+          <div class="task ${task.done ? 'done' : ''}">
+            <strong>📌 ${task.name}</strong><br>
+            📅 截止：${task.deadline}<br>
+            ⭐ 重要度：${task.priority}<br>
+            📊 優先分數：${task.score}
+            <div class="btn-group">
+              <button class="btn-small" onclick="toggleDone(${index})">${task.done ? '↩️ 取消完成' : '✅ 完成'}</button>
+              <button class="btn-small" onclick="editTask(${index})">✏️ 編輯</button>
+              <button class="btn-small" onclick="deleteTask(${index})">🗑️ 刪除</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      saveTasks();
+      renderTasks();
+    }
+
+    function toggleDone(index) {
+      tasks[index].done = !tasks[index].done;
+      saveTasks();
+      renderTasks();
+    }
+
+    function editTask(index) {
+      const newName = prompt('修改任務名稱：', tasks[index].name);
+      if (newName) {
+        tasks[index].name = newName;
+        saveTasks();
+        renderTasks();
+      }
+    }
+  </script>
+</body>
+</html>
